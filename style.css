@@ -1,0 +1,60 @@
+
+// Shift a date by N days
+function changeDays(baseDate, offset) {
+  var d = new Date(baseDate);
+  d.setDate(d.getDate() + offset);
+  d.setHours(0, 0, 0, 0); // for some reason things were breaking without this
+  return d;
+}
+
+function getWeekEvents() {
+  var today = new Date();
+  today.setHours(0, 0, 0, 0); 
+
+  // Find Monday of current week
+  var day = today.getDay(); // 0=Sun ... 6=Sat
+  var mondayOffset = (day === 0) ? -6 : 1 - day;
+
+  // Open sheet
+  var spreadsheetId = "1QsR4SGddefsH-501iGiNbAPTPWJoh0Un8HKPlNRbsgk";
+  var sheet = SpreadsheetApp.openById(spreadsheetId).getSheets()[0];
+
+  // Get data
+  var dates = sheet.getRange("B2:B100").getValues();
+  var events = sheet.getRange("A2:A100").getValues();
+
+  // Build lookup map: 
+  var map = {};
+  for (var i = 0; i < dates.length; i++) {
+    var value = dates[i][0];
+    var event = events[i][0];
+
+    if (!value || !event) continue;
+
+    var d = new Date(value);
+    //if (isNaN(d.getTime())) {
+      //Logger.log((i + 2) + value);
+      //continue;}
+    // quick debug in case it decides that the number for our date is not a number
+    d.setHours(0, 0, 0, 0);
+    var key = d.getTime();
+    map[key] = event;
+  }
+  //Logger.log(key)
+  //Logger.log(events)
+  var result = {};
+  var days = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+
+  for (var i = 0; i < 5; i++) {
+    var date = changeDays(today, mondayOffset + i);
+    var key = date.getTime();
+    result[days[i]] = map[key] || "No event";
+  }
+  return result;
+}
+
+function doGet() {
+  return ContentService
+    .createTextOutput(JSON.stringify(getWeekEvents()))
+    .setMimeType(ContentService.MimeType.JSON);
+}

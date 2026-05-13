@@ -1,0 +1,94 @@
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vROL6XhZQUIFvjFi3yeIQnek1ZaqikOFkqXjdf6yaR6Ne8zCuYgf-P4aF0l8aSsrTdvk-OeaKZWIIGQ/pub?output=csv";
+
+const container = document.getElementById("live-content");
+
+let rows = [];
+let index = 0;
+
+async function loadSheet() {
+  const res = await fetch(SHEET_URL);
+  const text = await res.text();
+
+  // ✅ FIX: your data is TAB-separated, not comma-separated
+  rows = text
+    .trim()
+    .split("\n")
+    .map(r => r.split("\t"));
+
+  // Remove header row
+  rows = rows.slice(1);
+
+  // ✅ FILTER: only today's rows AND checkbox TRUE
+rows = rows.filter(row => {
+  if (!row || row.length < 4) return false;
+
+  // --- DATE (row 0) ---
+  const rawDate = String(row[0]).split(" ")[0];
+  const rowDate = new Date(rawDate);
+
+  if (isNaN(rowDate.getTime())) return false;
+
+  const today = new Date();
+
+  const isToday =
+    rowDate.getFullYear() === today.getFullYear() &&
+    rowDate.getMonth() === today.getMonth() &&
+    rowDate.getDate() === today.getDate();
+
+  // --- CHECKBOX (row 3) ---
+  const isChecked =
+    String(row[3])
+      .trim()
+      .replace(/\s+/g, "") // removes hidden tabs/spaces
+      .toUpperCase() === "TRUE";
+
+  return isToday && isChecked;
+});
+
+startCycle(); 
+
+
+function startCycle() {
+  setInterval(() => {
+    container.innerHTML = "";
+
+    const wrapper = document.createElement("div");
+
+    wrapper.style.transition = "all 0.6s ease";
+    wrapper.style.transform = "translateY(-20px)";
+    wrapper.style.opacity = "0";
+
+    if (rows.length === 0) {
+      container.innerHTML = "<div>No Updates Today</div>";
+      return;
+    }
+
+    for (let i = 0; i < 3; i++) {
+      const row = rows[(index + i) % rows.length];
+
+      const div = document.createElement("div");
+
+      div.style.margin = "20px 0";
+      div.style.fontSize = "1.5rem";
+      div.style.borderBottom = "1px solid rgba(255,255,255,0.2)";
+      div.style.paddingBottom = "10px";
+
+      // ✅ SHOW ONLY EVENT (row[2])
+      div.innerHTML = row[2];
+
+      wrapper.appendChild(div);
+    }
+
+    container.appendChild(wrapper);
+
+    requestAnimationFrame(() => {
+      wrapper.style.transform = "translateY(0)";
+      wrapper.style.opacity = "1";
+    });
+
+    index = (index + 1) % rows.length;
+
+  }, 5000);
+}
+
+loadSheet();

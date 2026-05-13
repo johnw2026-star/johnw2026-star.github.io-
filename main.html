@@ -1,0 +1,30 @@
+function importICS() {
+    // URL of the .ics calendar file we want to import
+  var url = "https://api.veracross.com/maret/subscribe/77CEBA39-C728-4949-8FE0-288DAC8E21A7.ics?uid=ACB3AA3B-5EA0-4D46-92EC-CFEF9A7552D4";
+// Gets the data from the URL (fetches it)  
+  var response = UrlFetchApp.fetch(url);
+  // Converts the response into plain text
+  var data = response.getContentText();
+// Splits the calendar data into individual events
+  var events = data.split("BEGIN:VEVENT");
+  // Gets the current active Google Sheet
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  // Clears any exisiting data in the sheet
+  sheet.clear();
+  //Adds a header row to label the columns ('Title, Start, End, etc)
+  sheet.appendRow(["Title", "Start", "End", "Description"]);
+// Loops through each event and extracts the relevant information
+  for (var i = 1; i < events.length; i++) {
+    var event = events[i];
+
+    var title = (event.match(/SUMMARY:(.*)/) || [])[1];
+    // Extract event start time
+    var start = (event.match(/DTSTART:(.*)/) || [])[1];
+    //Extract event end time
+    var end = (event.match(/DTEND:(.*)/) || [])[1];
+    //Extract event description
+    var desc = (event.match(/DESCRIPTION:(.*)/) || [])[1];
+    //Adds the extracted data as a new row in the sheet
+    sheet.appendRow([title, start, end, desc]);
+  }
+}
